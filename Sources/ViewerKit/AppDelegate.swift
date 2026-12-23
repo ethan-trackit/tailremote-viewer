@@ -5,6 +5,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
     public var updateItem: NSMenuItem?
     lazy var viewer = ViewerController()
     static let editMenu = NSUserInterfaceItemIdentifier("edit")
+    private static let presetToggleKeys = [ToggleKey.optionEscape, .optionTab, .rightCommand]
     private static let recentHostsKey = "recentHosts"
 
     private var recentHosts: [String] {
@@ -70,6 +71,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         viewer.capsLockMode = mode
     }
 
+    @objc private func chooseToggleKey(_ sender: NSMenuItem) {
+        guard let saved = sender.representedObject as? String, let key = ToggleKey(saved: saved) else { return }
+        viewer.toggleKey = key
+    }
+
+    @objc private func askForToggleKey(_ sender: Any?) { viewer.askForToggleKey() }
+
     @objc private func copyDiagnostics(_ sender: Any?) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(viewer.diagnosticReport, forType: .string)
@@ -82,7 +90,15 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
 
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(toggleCapture): item.state = viewer.router.isCapturing ? .on : .off
+        case #selector(toggleCapture):
+            item.title = String(localized: "Send Keyboard to Remote Computer (\(viewer.toggleKey.label))")
+            item.state = viewer.router.isCapturing ? .on : .off
+        case #selector(chooseToggleKey):
+            item.state = item.representedObject as? String == viewer.toggleKey.saved ? .on : .off
+        case #selector(askForToggleKey):
+            let isCustom = !Self.presetToggleKeys.contains(viewer.toggleKey)
+            item.title = isCustom ? String(localized: "Custom (\(viewer.toggleKey.label))…") : String(localized: "Custom…")
+            item.state = isCustom ? .on : .off
         case #selector(toggleResolution): item.state = viewer.matchesResolution ? .on : .off
         case #selector(chooseCapsLock):
             item.state = item.representedObject as? String == viewer.capsLockMode.rawValue ? .on : .off
@@ -134,8 +150,19 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
             choice.representedObject = mode.rawValue
             capsLock.submenu?.addItem(choice)
         }
+        let toggleKeys = item("Keyboard Control Shortcut", nil)
+        toggleKeys.submenu = NSMenu()
+        for key in Self.presetToggleKeys {
+            let choice = NSMenuItem(title: key.label, action: #selector(chooseToggleKey), keyEquivalent: "")
+            choice.target = self
+            choice.representedObject = key.saved
+            toggleKeys.submenu?.addItem(choice)
+        }
+        toggleKeys.submenu?.addItem(item("Custom…", #selector(askForToggleKey), target: self))
         add("Keyboard", [
-            item("Send Keyboard to Remote Computer (Right ⌘)", #selector(toggleCapture), target: self),
+            // 제목은 메뉴를 열 때 지금 설정한 키를 넣어 바꾼다.
+            item("Keyboard", #selector(toggleCapture), target: self),
+            toggleKeys,
             capsLock,
             .separator(),
             item("Open Accessibility Settings…", #selector(openAccessibilitySettings), target: self),

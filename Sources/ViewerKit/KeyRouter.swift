@@ -48,11 +48,16 @@ final class KeyRouter {
 
     private(set) var isCapturing = false
     var capsLockMode = CapsLockMode.capsLock
+    var toggleKey = ToggleKey.optionEscape {
+        didSet { toggleKeyIsAlone = false }
+    }
 
     /// 원격에서 눌려 있는 키. 놓을 때는 누른 순서의 반대로 놓는다.
     private var held: [String] = []
     /// 오른쪽 ⌘를 누르고 아직 다른 키를 누르지 않았다. 이대로 떼면 키보드 제어권을 바꾼다.
     private var toggleKeyIsAlone = false
+    /// 제어권을 바꾼 조합에서 아직 떼지 않은 키. 떼는 이벤트는 로컬과 원격 어디에도 보내지 않는다.
+    private var toggleChordKey: UInt16?
 
     /// 가로채기를 켜거나 끈다. 끌 때는 원격에 눌린 채 남은 키를 놓는 동작을 돌려준다.
     func setCapturing(_ on: Bool) -> [KeyStroke] {
@@ -65,8 +70,20 @@ final class KeyRouter {
         return releases
     }
 
-    func handle(_ input: KeyInput) -> Decision {
-        if input.kind == .flagsChanged, input.keyCode == KeyTable.rightCommand {
+    /// canToggle은 원격 화면이 앞에 있어서 제어권을 바꿀 수 있는지를 뜻한다.
+    func handle(_ input: KeyInput, canToggle: Bool = true) -> Decision {
+        if input.keyCode == toggleChordKey, input.kind != .flagsChanged {
+            if input.kind == .up { toggleChordKey = nil }
+            if input.kind == .up || input.isRepeat { return Decision() }
+        }
+        // ⌘가 들어간 조합은 떼는 이벤트가 오지 않을 수 있다. 새로 누르면 앞의 조합은 끝난 것이다.
+        if input.kind == .down { toggleChordKey = nil }
+        if input.kind == .down, !input.isRepeat, canToggle,
+           toggleKey.matches(input.keyCode, modifiers(input.flags)) {
+            toggleChordKey = input.keyCode
+            return Decision(togglesCapture: true)
+        }
+        if toggleKey == .rightCommand, input.kind == .flagsChanged, input.keyCode == KeyTable.rightCommand {
             if toggleKeyIsAlone {
                 toggleKeyIsAlone = false
                 return Decision(passToMac: !isCapturing, togglesCapture: true)
@@ -163,7 +180,7 @@ final class KeyRouter {
             + combo + [KeyStroke(code: modifier, down: false, modifiers: mods)]
     }
 
-    private func modifiers(_ flags: UInt64) -> Modifiers {
+    func modifiers(_ flags: UInt64) -> Modifiers {
         var result: Modifiers = []
         if flags & 0x20000 != 0 { result.insert(.shift) }
         if flags & 0x40000 != 0 { result.insert(.control) }

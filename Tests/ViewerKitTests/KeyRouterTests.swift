@@ -7,7 +7,10 @@ private let leftCommand = command | 0x8, rightCommand = command | 0x10
 @Suite struct KeyRouterTests {
     let router = KeyRouter()
 
-    init() { _ = router.setCapturing(true) }
+    init() {
+        _ = router.setCapturing(true)
+        router.toggleKey = .rightCommand
+    }
 
     @Test func commandTabGoesOnlyToRemote() {
         let decisions = [
@@ -110,6 +113,77 @@ private let leftCommand = command | 0x8, rightCommand = command | 0x10
 
     @Test func unknownKeysAreDropped() {
         #expect(router.handle(KeyInput(kind: .down, keyCode: 200, flags: 0)) == .init())
+    }
+}
+
+@Suite struct ToggleKeyTests {
+    let router = KeyRouter()
+    private let optionDown = KeyInput(kind: .flagsChanged, keyCode: 58, flags: option | 0x20)
+    private let optionUp = KeyInput(kind: .flagsChanged, keyCode: 58, flags: 0)
+    private let escapeDown = KeyInput(kind: .down, keyCode: 53, flags: option | 0x20)
+    private let escapeRepeat = KeyInput(kind: .down, keyCode: 53, flags: option | 0x20, isRepeat: true)
+    private let escapeUp = KeyInput(kind: .up, keyCode: 53, flags: option | 0x20)
+
+    @Test func optionEscapeTogglesOnceAndEscapeReachesNeitherSide() {
+        _ = router.setCapturing(true)
+        _ = router.handle(optionDown)
+        #expect(router.handle(escapeDown) == .init(togglesCapture: true))
+        // 원격에 눌린 채 남은 ⌥는 제어권을 넘길 때 놓는다.
+        #expect(router.setCapturing(false) == [KeyStroke(code: "AltLeft", down: false)])
+        #expect(router.handle(escapeRepeat) == .init())
+        #expect(router.handle(escapeUp) == .init())
+        #expect(router.handle(optionUp) == .init(passToMac: true))
+        // 로컬에서 다시 누르면 원격으로 돌아온다.
+        #expect(router.handle(optionDown) == .init(passToMac: true))
+        #expect(router.handle(escapeDown) == .init(togglesCapture: true))
+        _ = router.setCapturing(true)
+        #expect(router.handle(escapeUp) == .init())
+        #expect(router.handle(optionUp) == .init(passToMac: true))
+    }
+
+    @Test func missedKeyUpDoesNotSwallowNextPress() {
+        _ = router.setCapturing(true)
+        _ = router.handle(escapeDown)
+        #expect(router.handle(KeyInput(kind: .down, keyCode: 53, flags: 0)).strokes.map(\.down) == [true])
+        #expect(router.handle(KeyInput(kind: .up, keyCode: 53, flags: 0)).strokes.map(\.down) == [false])
+    }
+
+    @Test func otherModifiersDoNotToggle() {
+        _ = router.setCapturing(true)
+        for flags in [command, option | command, 0] {
+            #expect(!router.handle(KeyInput(kind: .down, keyCode: 53, flags: flags)).togglesCapture)
+        }
+    }
+
+    @Test func passesToMacWhenRemoteIsNotInFront() {
+        #expect(router.handle(escapeDown, canToggle: false) == .init(passToMac: true))
+        #expect(router.handle(escapeUp, canToggle: false) == .init(passToMac: true))
+    }
+
+    @Test func rightCommandIsPlainCommandByDefault() {
+        _ = router.setCapturing(true)
+        let down = router.handle(KeyInput(kind: .flagsChanged, keyCode: 54, flags: rightCommand))
+        #expect(down.strokes.map(\.code) == ["MetaRight"])
+        #expect(!router.handle(KeyInput(kind: .flagsChanged, keyCode: 54, flags: 0)).togglesCapture)
+    }
+
+    @Test func acceptsOnlyKeysThatAreNotTyping() {
+        #expect(ToggleKey(keyCode: 40, modifiers: [.control, .option])?.label == "⌃⌥K")
+        #expect(ToggleKey.optionEscape.label == "⌥Esc")
+        #expect(ToggleKey(keyCode: 111, modifiers: [])?.label == "F12")
+        #expect(ToggleKey(keyCode: 40, modifiers: []) == nil)
+        #expect(ToggleKey(keyCode: 40, modifiers: .shift) == nil)
+        #expect(ToggleKey(keyCode: 200, modifiers: .command) == nil)
+    }
+
+    @Test(arguments: [ToggleKey.optionEscape, .optionTab, .rightCommand, .chord(keyCode: 40, modifiers: [.control, .shift])])
+    func survivesSaving(key: ToggleKey) {
+        #expect(ToggleKey(saved: key.saved) == key)
+    }
+
+    @Test(arguments: ["", "4", "x+48", "0+40"])
+    func rejectsBrokenSetting(saved: String) {
+        #expect(ToggleKey(saved: saved) == nil)
     }
 }
 

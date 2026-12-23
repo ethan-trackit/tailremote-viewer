@@ -10,7 +10,14 @@
 "Paste" = "붙여넣기";
 "Select All" = "모두 선택";
 "Caps Lock Key" = "Caps Lock 키";
-"Send Keyboard to Remote Computer (Right ⌘)" = "키보드를 원격 컴퓨터로 보내기 (오른쪽 ⌘)";
+"Send Keyboard to Remote Computer (%@)" = "키보드를 원격 컴퓨터로 보내기 (%@)";
+"Keyboard Control Shortcut" = "키보드 제어권 전환 키";
+"Right ⌘" = "오른쪽 ⌘";
+"Custom…" = "직접 지정…";
+"Custom (%@)…" = "직접 지정 (%@)…";
+"Press the New Shortcut" = "새 단축키를 누르세요";
+"Use a function key, or a combination that includes ⌘, ⌃ or ⌥." = "기능 키(F1~F20)나 ⌘, ⌃, ⌥ 중 하나가 들어간 조합을 쓸 수 있습니다.";
+"Save" = "저장";
 "Open Accessibility Settings…" = "손쉬운 사용 설정 열기…";
 "Copy Keyboard Diagnostics" = "키보드 진단 정보 복사";
 "Match Remote Resolution to Local Computer" = "원격 해상도를 로컬 컴퓨터에 맞추기";
@@ -30,8 +37,8 @@
 "Hangul Key (remote Windows)" = "한/영 키 (원격 Windows)";
 "Keyboard: Local Computer" = "키보드: 로컬 컴퓨터";
 "Keyboard: Remote Computer" = "키보드: 원격 컴퓨터";
-"Keyboard: Local Computer · Press right ⌘ to switch to remote" = "키보드: 로컬 컴퓨터 · 원격으로 바꾸려면 오른쪽 ⌘";
-"Keyboard: Remote Computer · Press right ⌘ to switch to local" = "키보드: 원격 컴퓨터 · 로컬 컴퓨터로 바꾸려면 오른쪽 ⌘";
+"Keyboard: Local Computer · Press %@ to switch to remote" = "키보드: 로컬 컴퓨터 · 원격으로 바꾸려면 %@";
+"Keyboard: Remote Computer · Press %@ to switch to local" = "키보드: 원격 컴퓨터 · 로컬 컴퓨터로 바꾸려면 %@";
 "Without Accessibility access, ⌘Tab, ⌘Space and similar shortcuts go to the local computer" = "손쉬운 사용 권한이 없어 ⌘Tab, ⌘Space 등은 로컬 컴퓨터가 받습니다";
 "Another app" = "다른 앱";
 "The remote display does not support the local computer’s resolution." = "원격 디스플레이가 로컬 컴퓨터의 해상도를 지원하지 않습니다.";

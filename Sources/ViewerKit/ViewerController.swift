@@ -9,7 +9,7 @@ public final class ViewerController: NSObject {
     let router = KeyRouter()
     private(set) var host: URL?
 
-    /// 사용자가 키보드 제어권을 로컬 컴퓨터에 둔 상태. 오른쪽 ⌘로 바꾼다.
+    /// 사용자가 키보드 제어권을 로컬 컴퓨터에 둔 상태. toggleKey로 바꾼다.
     private var isReleasedByUser = false
     private(set) var pageWantsKeys = false
     private var isConnected = false
@@ -29,6 +29,9 @@ public final class ViewerController: NSObject {
     private let scriptWorld = WKContentWorld.world(name: "viewer")
     private static let matchResolutionKey = "matchResolution"
     private static let capsLockKey = "capsLockMode"
+    private static let toggleKeyKey = "toggleKey"
+    /// 새 제어권 전환 키를 입력받는 동안 누른 조합을 받는다. 받아들이면 true를 돌려준다.
+    private var recordToggleKey: ((ToggleKey) -> Bool)?
 
     public override init() {
         let config = WKWebViewConfiguration()
@@ -64,6 +67,8 @@ public final class ViewerController: NSObject {
 
         router.capsLockMode = UserDefaults.standard.string(forKey: Self.capsLockKey)
             .flatMap(CapsLockMode.init) ?? .capsLock
+        router.toggleKey = UserDefaults.standard.string(forKey: Self.toggleKeyKey)
+            .flatMap(ToggleKey.init(saved:)) ?? .optionEscape
         UserDefaults.standard.register(defaults: [Self.matchResolutionKey: true])
         observeFocus()
     }
@@ -94,6 +99,44 @@ public final class ViewerController: NSObject {
         set {
             router.capsLockMode = newValue
             UserDefaults.standard.set(newValue.rawValue, forKey: Self.capsLockKey)
+        }
+    }
+
+    var toggleKey: ToggleKey {
+        get { router.toggleKey }
+        set {
+            router.toggleKey = newValue
+            UserDefaults.standard.set(newValue.saved, forKey: Self.toggleKeyKey)
+            updateSubtitle()
+        }
+    }
+
+    /// 누른 조합을 새 제어권 전환 키로 저장한다. ⌘Tab 같은 시스템 단축키도 받을 수 있다.
+    func askForToggleKey() {
+        guard window.attachedSheet == nil else { return }
+        let field = NSTextField(labelWithString: toggleKey.label)
+        field.font = .systemFont(ofSize: 24, weight: .medium)
+        field.alignment = .center
+        field.frame = NSRect(x: 0, y: 0, width: 240, height: 36)
+
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Press the New Shortcut")
+        alert.informativeText = String(localized: "Use a function key, or a combination that includes ⌘, ⌃ or ⌥.")
+        alert.accessoryView = field
+        let save = alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        save.isEnabled = false
+
+        var recorded: ToggleKey?
+        recordToggleKey = { key in
+            recorded = key
+            field.stringValue = key.label
+            save.isEnabled = true
+            return true
+        }
+        present(alert) { [weak self] response in
+            self?.recordToggleKey = nil
+            if response == .alertFirstButtonReturn, let recorded { self?.toggleKey = recorded }
         }
     }
 
@@ -219,12 +262,17 @@ public final class ViewerController: NSObject {
         case .flagsChanged: kind = .flagsChanged
         default: return false
         }
-        let decision = router.handle(KeyInput(
+        let input = KeyInput(
             kind: kind,
             keyCode: UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode)),
             flags: event.flags.rawValue,
             isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0
-        ))
+        )
+        if let recordToggleKey, kind == .down,
+           let key = ToggleKey(keyCode: input.keyCode, modifiers: router.modifiers(input.flags)) {
+            return recordToggleKey(key)
+        }
+        let decision = router.handle(input, canToggle: canControlRemote)
         diagnostics.record(decision.strokes)
         send(decision.strokes)
         if decision.togglesCapture, canControlRemote { toggleCapture() }
@@ -271,7 +319,7 @@ public final class ViewerController: NSObject {
         if webView.url == nil {
             text = ""
         } else if isReleasedByUser {
-            text = String(localized: "Keyboard: Local Computer · Press right ⌘ to switch to remote")
+            text = String(localized: "Keyboard: Local Computer · Press \(toggleKey.label) to switch to remote")
         } else if !AXIsProcessTrusted() {
             text = String(localized: "Without Accessibility access, ⌘Tab, ⌘Space and similar shortcuts go to the local computer")
         } else if router.isCapturing {
@@ -279,7 +327,7 @@ public final class ViewerController: NSObject {
                 let name = NSRunningApplication(processIdentifier: holder)?.localizedName ?? String(localized: "Another app")
                 text = String(localized: "\(name) has turned on secure input, so some shortcuts go to the local computer")
             } else {
-                text = String(localized: "Keyboard: Remote Computer · Press right ⌘ to switch to local")
+                text = String(localized: "Keyboard: Remote Computer · Press \(toggleKey.label) to switch to local")
             }
         } else {
             text = ""

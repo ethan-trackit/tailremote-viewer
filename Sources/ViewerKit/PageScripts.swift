@@ -13,8 +13,7 @@ enum PageScripts {
         if (login && login.getClientRects().length > 0) return false;
         if (document.querySelector('dialog[open]')) return false;
         const active = document.activeElement;
-        // 앱이 다시 앞으로 나오면 WebKit이 페이지의 첫 입력란인 #softKeyboard에 포커스를 준다.
-        // 터치 기기에서 원격으로 글자를 보내는 숨은 입력란이라, 로컬 컴퓨터에서 칠 내용이 아니다.
+        // #softKeyboard는 터치 기기에서 원격으로 글자를 보내는 숨은 입력란이라, 로컬 컴퓨터에서 칠 내용이 아니다.
         return !active || target.contains(active) || active.id === 'softKeyboard'
           || !active.matches('input, textarea, select, [contenteditable]');
       }
@@ -151,6 +150,15 @@ enum PageScripts {
       } else {
         Object.defineProperty(navigator, 'clipboard', { value: bridge, configurable: true });
       }
+
+      // WebKit은 setSelectionRange를 부른 입력란에 포커스를 준다. 호스트 페이지는 창이 뒤로 가거나 #softKeyboard가
+      // 포커스를 잃을 때 이 함수를 불러서, 다른 앱에 다녀오면 포커스가 #softKeyboard에 갇힌다.
+      // 그러면 붙여넣은 글자가 이 입력란에도 들어가 원격에 두 번 입력된다.
+      const setSelectionRange = HTMLTextAreaElement.prototype.setSelectionRange;
+      HTMLTextAreaElement.prototype.setSelectionRange = function (...args) {
+        if (this.id === 'softKeyboard' && document.activeElement !== this) return;
+        setSelectionRange.apply(this, args);
+      };
 
       // WebKit에서 playout-delay 확장과 jitterBufferTarget 변경이 겹치면 영상이 멈출 수 있다.
       // 제안에서 이 확장만 빼면 호스트도 쓰지 않는다.
