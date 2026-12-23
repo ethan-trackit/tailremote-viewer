@@ -63,3 +63,7 @@ swift Packaging/make-icon.swift Packaging/AppIcon.icns
 
 - 공증 계정: `xcrun notarytool store-credentials taleremote`
 - 업데이트 서명 키: Sparkle의 `generate_keys --account taleremote-viewer`. 공개 키는 `Info.plist`의 `SUPublicEDKey`에 넣습니다.
+
+## 라이선스
+
+[MIT](LICENSE)
