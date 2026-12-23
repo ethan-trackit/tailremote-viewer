@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "TaleRemoteViewer",
+    name: "TailRemoteViewer",
     platforms: [.macOS(.v13)],
     products: [
-        .executable(name: "TaleRemoteViewer", targets: ["TaleRemoteViewer"]),
+        .executable(name: "TailRemoteViewer", targets: ["TailRemoteViewer"]),
         .library(name: "ViewerKit", targets: ["ViewerKit"]),
     ],
     dependencies: [
@@ -14,7 +14,7 @@ let package = Package(
     targets: [
         .target(name: "ViewerKit"),
         .executableTarget(
-            name: "TaleRemoteViewer",
+            name: "TailRemoteViewer",
             dependencies: ["ViewerKit", .product(name: "Sparkle", package: "Sparkle")],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),

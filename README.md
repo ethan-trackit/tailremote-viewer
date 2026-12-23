@@ -1,11 +1,11 @@
-# TaleRemote Viewer
+# TailRemote Viewer
 
 [TailRemote](https://github.com/LewisOrton/tailremote) 호스트에 접속하는 macOS 전용 뷰어입니다. TailRemote와는 별개의 비공식 앱입니다.
 브라우저로 접속하면 로컬 컴퓨터가 가져가는 `⌘Tab`, `⌘Space`, `⌘Q`, `⌘W` 같은 단축키를 원격 컴퓨터로 보냅니다.
 
 ## 설치
 
-1. [최신 릴리스](https://github.com/ethan-trackit/taleremote-viewer/releases/latest)에서 zip 파일을 받아 압축을 풉니다.
+1. [최신 릴리스](https://github.com/ethan-trackit/tailremote-viewer/releases/latest)에서 zip 파일을 받아 압축을 풉니다.
 2. 앱을 응용 프로그램 폴더로 옮기고 엽니다. macOS 13 이상에서 돕니다.
 3. 처음 연결하면 **손쉬운 사용** 권한을 묻습니다. 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 켭니다.
 
@@ -58,7 +58,7 @@ swift Packaging/make-icon.swift Packaging/AppIcon.icns
 
 ### 빌드
 
-`./build.sh`가 `build/TaleRemote Viewer.app`을 만듭니다. Xcode 없이 Command Line Tools만 있으면 됩니다.
+`./build.sh`가 `build/TailRemote Viewer.app`을 만듭니다. Xcode 없이 Command Line Tools만 있으면 됩니다.
 키체인에 Developer ID 인증서가 있으면 그것으로 서명합니다. 인증서가 없으면 다시 빌드할 때마다 손쉬운 사용 권한을 다시 등록해야 합니다.
 
 ### 배포

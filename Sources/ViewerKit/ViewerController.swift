@@ -60,7 +60,7 @@ public final class ViewerController: NSObject {
         window.contentView = webView
         window.isReleasedWhenClosed = false
         window.collectionBehavior.insert(.fullScreenPrimary)
-        window.title = "TaleRemote Viewer"
+        window.title = "TailRemote Viewer"
         window.backgroundColor = .black
         window.center()
         window.setFrameAutosaveName("viewer")
@@ -82,7 +82,7 @@ public final class ViewerController: NSObject {
         host = url
         pageWantsKeys = false
         isConnected = false
-        window.title = url.host ?? "TaleRemote Viewer"
+        window.title = url.host ?? "TailRemote Viewer"
         webView.load(URLRequest(url: url))
         updateCapture()
     }
@@ -302,7 +302,7 @@ public final class ViewerController: NSObject {
             "\(NSRunningApplication(processIdentifier: pid)?.localizedName ?? "?") (\(pid))"
         } ?? "none"
         return """
-        TaleRemote Viewer \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "?"), \
+        TailRemote Viewer \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "?"), \
         macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
         Accessibility: \(AXIsProcessTrusted()), event tap: \(tap.isRunning), secure input: \(holder)
         Capturing: \(router.isCapturing) (app active \(NSApp.isActive), \

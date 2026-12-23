@@ -1,8 +1,8 @@
 /* 키는 코드에 적힌 영어 문구다. 번역이 없으면 영어가 나온다. */
-"About TaleRemote Viewer" = "TaleRemote Viewer에 관하여";
+"About TailRemote Viewer" = "TailRemote Viewer에 관하여";
 "Check for Updates…" = "업데이트 확인…";
-"Hide TaleRemote Viewer" = "가리기";
-"Quit TaleRemote Viewer" = "종료";
+"Hide TailRemote Viewer" = "가리기";
+"Quit TailRemote Viewer" = "종료";
 "Connect to Host…" = "호스트에 연결…";
 "Reload" = "다시 불러오기";
 "Cut" = "오려두기";

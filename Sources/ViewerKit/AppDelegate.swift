@@ -126,12 +126,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
             return item
         }
 
-        add("TaleRemote Viewer", [
-            item("About TaleRemote Viewer", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+        add("TailRemote Viewer", [
+            item("About TailRemote Viewer", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
         ] + [updateItem].compactMap { $0 } + [
             .separator(),
-            item("Hide TaleRemote Viewer", #selector(NSApplication.hide(_:)), "h"),
-            item("Quit TaleRemote Viewer", #selector(NSApplication.terminate(_:)), "q"),
+            item("Hide TailRemote Viewer", #selector(NSApplication.hide(_:)), "h"),
+            item("Quit TailRemote Viewer", #selector(NSApplication.terminate(_:)), "q"),
         ])
         add("Connect", [
             item("Connect to Host…", #selector(askForHost), "o", target: self),

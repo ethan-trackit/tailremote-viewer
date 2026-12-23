@@ -6,7 +6,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-app="build/TaleRemote Viewer.app"
+app="build/TailRemote Viewer.app"
 identity="${SIGN_IDENTITY:-}"
 if [ -z "$identity" ]; then
     identity="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)"
@@ -23,10 +23,10 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 
 for arch in arm64 x86_64; do
-    swift build -c release --product TaleRemoteViewer --triple "$arch-apple-macosx13.0" --scratch-path ".build/$arch"
-    cp "$(swift build -c release --triple "$arch-apple-macosx13.0" --scratch-path ".build/$arch" --show-bin-path)/TaleRemoteViewer" "build/$arch"
+    swift build -c release --product TailRemoteViewer --triple "$arch-apple-macosx13.0" --scratch-path ".build/$arch"
+    cp "$(swift build -c release --triple "$arch-apple-macosx13.0" --scratch-path ".build/$arch" --show-bin-path)/TailRemoteViewer" "build/$arch"
 done
-lipo -create build/arm64 build/x86_64 -output "$app/Contents/MacOS/TaleRemoteViewer"
+lipo -create build/arm64 build/x86_64 -output "$app/Contents/MacOS/TailRemoteViewer"
 rm build/arm64 build/x86_64
 
 cp Packaging/Info.plist "$app/Contents/Info.plist"
