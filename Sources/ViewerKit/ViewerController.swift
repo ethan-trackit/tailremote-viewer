@@ -104,7 +104,7 @@ public final class ViewerController: NSObject {
         isReleasedByUser = released
         updateCapture()
         guard pageWantsKeys else { return }
-        notice.show(released ? "키보드: 로컬 컴퓨터" : "키보드: 원격 컴퓨터", in: webView)
+        notice.show(released ? String(localized: "Keyboard: Local Computer") : String(localized: "Keyboard: Remote Computer"), in: webView)
     }
 
     /// 원격 화면이 로컬 컴퓨터의 키를 받을 수 있는 상태.
@@ -161,7 +161,7 @@ public final class ViewerController: NSObject {
             return
         }
         // 편집 메뉴의 붙여넣기도 원격으로 가므로 뺀다.
-        for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] where menu.title != "편집" {
+        for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] where menu.identifier != AppDelegate.editMenu {
             if menu.performKeyEquivalent(with: event) { return }
         }
     }
@@ -248,20 +248,21 @@ public final class ViewerController: NSObject {
     }
 
     /// 키가 원격으로 가지 않을 때 원인을 가릴 수 있는 상태. 평범한 글자 입력은 넣지 않는다.
+    /// 개발자가 읽는 내용이라 번역하지 않는다.
     var diagnosticReport: String {
         let holder = SecureInput.holder.map { pid in
             "\(NSRunningApplication(processIdentifier: pid)?.localizedName ?? "?") (\(pid))"
-        } ?? "없음"
+        } ?? "none"
         return """
         TaleRemote Viewer \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "?"), \
         macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
-        손쉬운 사용 권한: \(AXIsProcessTrusted()), 시스템 키 가로채기: \(tap.isRunning), 보안 입력: \(holder)
-        원격으로 보내는 중: \(router.isCapturing) (앱 활성 \(NSApp.isActive), \
-        창 활성 \(webView.window?.isKeyWindow == true), 시트 \(webView.window?.attachedSheet != nil), \
-        페이지 \(pageWantsKeys), 연결 \(isConnected), 사용자 해제 \(isReleasedByUser))
-        받은 이벤트: 시스템 \(diagnostics.fromTap), 앱 \(diagnostics.fromApp)
-        보낸 조합 키: \(diagnostics.recent.joined(separator: " | "))
-        마지막 오류: \(diagnostics.lastError ?? "없음")
+        Accessibility: \(AXIsProcessTrusted()), event tap: \(tap.isRunning), secure input: \(holder)
+        Capturing: \(router.isCapturing) (app active \(NSApp.isActive), \
+        window key \(webView.window?.isKeyWindow == true), sheet \(webView.window?.attachedSheet != nil), \
+        page \(pageWantsKeys), connected \(isConnected), released by user \(isReleasedByUser))
+        Events received: tap \(diagnostics.fromTap), app \(diagnostics.fromApp)
+        Shortcuts sent: \(diagnostics.recent.joined(separator: " | "))
+        Last error: \(diagnostics.lastError ?? "none")
         """
     }
 
@@ -270,15 +271,15 @@ public final class ViewerController: NSObject {
         if webView.url == nil {
             text = ""
         } else if isReleasedByUser {
-            text = "키보드: 로컬 컴퓨터 · 원격으로 바꾸려면 오른쪽 ⌘"
+            text = String(localized: "Keyboard: Local Computer · Press right ⌘ to switch to remote")
         } else if !AXIsProcessTrusted() {
-            text = "손쉬운 사용 권한이 없어 ⌘Tab, ⌘Space 등은 로컬 컴퓨터가 받습니다"
+            text = String(localized: "Without Accessibility access, ⌘Tab, ⌘Space and similar shortcuts go to the local computer")
         } else if router.isCapturing {
             if let holder = SecureInput.holder, holder != getpid() {
-                let name = NSRunningApplication(processIdentifier: holder)?.localizedName ?? "다른 앱"
-                text = "\(name)이(가) 보안 입력을 켜 두어 일부 단축키는 로컬 컴퓨터가 받습니다"
+                let name = NSRunningApplication(processIdentifier: holder)?.localizedName ?? String(localized: "Another app")
+                text = String(localized: "\(name) has turned on secure input, so some shortcuts go to the local computer")
             } else {
-                text = "키보드: 원격 컴퓨터 · 로컬 컴퓨터로 바꾸려면 오른쪽 ⌘"
+                text = String(localized: "Keyboard: Remote Computer · Press right ⌘ to switch to local")
             }
         } else {
             text = ""
@@ -323,7 +324,8 @@ public final class ViewerController: NSObject {
             guard let self, let reply = value as? [String: Any] else { return }
             switch reply["result"] as? String {
             case "needsVirtual": self.offerVirtualDisplay(first)
-            case "unsupported": self.resolutionFailed("원격 디스플레이가 로컬 컴퓨터의 해상도를 지원하지 않습니다.")
+            case "unsupported": self.resolutionFailed(String(localized: "The remote display does not support the local computer’s resolution."))
+            case "noDisplay": self.resolutionFailed(String(localized: "The remote computer has no display."))
             case "failed": self.resolutionFailed(reply["message"] as? String ?? "")
             default: break
             }
@@ -333,14 +335,15 @@ public final class ViewerController: NSObject {
     private func offerVirtualDisplay(_ size: [String: Any]) {
         guard window.attachedSheet == nil else { return }
         let alert = NSAlert()
-        alert.messageText = "가상 디스플레이로 볼까요?"
-        alert.informativeText = """
-        원격 디스플레이는 로컬 컴퓨터의 해상도(\(size["width"]!) × \(size["height"]!))를 지원하지 않습니다. \
-        원격 컴퓨터에 이 크기의 가상 디스플레이를 추가하면 같은 해상도로 볼 수 있습니다. \
-        원래 디스플레이에 열린 창은 그대로 남고, 상단 도구 막대에서 디스플레이를 바꿀 수 있습니다.
-        """
-        alert.addButton(withTitle: "가상 디스플레이 사용")
-        alert.addButton(withTitle: "원래 해상도로 보기")
+        alert.messageText = String(localized: "Use a virtual display?")
+        let resolution = "\(size["width"]!) × \(size["height"]!)"
+        alert.informativeText = String(localized: """
+        The remote display does not support the local computer’s resolution (\(resolution)). \
+        Adding a virtual display of this size to the remote computer lets you view it at the same resolution. \
+        Windows on the original display stay there, and you can switch displays from the toolbar at the top.
+        """)
+        alert.addButton(withTitle: String(localized: "Use Virtual Display"))
+        alert.addButton(withTitle: String(localized: "Keep Original Resolution"))
         present(alert) { [weak self] response in
             guard let self else { return }
             guard response == .alertFirstButtonReturn else {
@@ -367,7 +370,7 @@ public final class ViewerController: NSObject {
     private func resolutionFailed(_ message: String) {
         guard window.attachedSheet == nil else { return }
         let alert = NSAlert()
-        alert.messageText = "원격 해상도를 바꾸지 못했습니다"
+        alert.messageText = String(localized: "Could Not Change the Remote Resolution")
         alert.informativeText = message
         present(alert) { _ in }
     }
@@ -465,10 +468,11 @@ extension ViewerController: WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
         // 취소했거나, 다운로드로 바뀌어 페이지 이동이 멈춘 경우다.
         if error.code == NSURLErrorCancelled || error.domain == "WebKitErrorDomain" { return }
         let alert = NSAlert()
-        alert.messageText = "\(host?.host ?? "호스트")에 연결하지 못했습니다"
+        let name = host?.host ?? String(localized: "the host")
+        alert.messageText = String(localized: "Could Not Connect to \(name)")
         alert.informativeText = error.localizedDescription
-        alert.addButton(withTitle: "다시 시도")
-        alert.addButton(withTitle: "닫기")
+        alert.addButton(withTitle: String(localized: "Try Again"))
+        alert.addButton(withTitle: String(localized: "Close"))
         present(alert) { [weak self] response in
             guard let self, let host = self.host, response == .alertFirstButtonReturn else { return }
             self.connect(to: host)
@@ -525,7 +529,7 @@ extension ViewerController: WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
     public func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         guard window.attachedSheet == nil else { return }
         let alert = NSAlert()
-        alert.messageText = "파일을 내려받지 못했습니다"
+        alert.messageText = String(localized: "Could Not Download the File")
         alert.informativeText = error.localizedDescription
         present(alert) { _ in }
     }

@@ -31,6 +31,9 @@ rm build/arm64 build/x86_64
 
 cp Packaging/Info.plist "$app/Contents/Info.plist"
 cp Packaging/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+cp -R Packaging/ko.lproj "$app/Contents/Resources/"
+# Sparkle을 함께 배포하려면 저작권 표시도 넣어야 한다.
+cp .build/arm64/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
 ditto .build/arm64/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$sparkle"
 # 샌드박스 앱에만 필요한 부분이다.

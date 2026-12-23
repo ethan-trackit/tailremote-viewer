@@ -29,11 +29,11 @@ struct KeyStroke: Equatable {
 enum CapsLockMode: String, CaseIterable {
     case capsLock, controlSpace, hangul
 
-    var title: String {
+    var title: String.LocalizationValue {
         switch self {
-        case .capsLock: return "Caps Lock 그대로"
-        case .controlSpace: return "⌃Space (원격 Mac 한/영 전환)"
-        case .hangul: return "한/영 키 (원격 Windows)"
+        case .capsLock: return "Caps Lock"
+        case .controlSpace: return "⌃Space (switch input source on a remote Mac)"
+        case .hangul: return "Hangul Key (remote Windows)"
         }
     }
 }

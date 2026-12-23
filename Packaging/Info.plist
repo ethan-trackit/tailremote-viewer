@@ -10,12 +10,13 @@
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1.10</string>
     <key>CFBundleVersion</key><string>11</string>
-    <key>CFBundleDevelopmentRegion</key><string>ko</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array><string>en</string><string>ko</string></array>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>같은 네트워크에 있는 TailRemote 호스트에 연결합니다.</string>
+    <string>Connects to TailRemote hosts on your network.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <!-- TailRemote의 Direct 모드는 HTTP로 접속한다. -->

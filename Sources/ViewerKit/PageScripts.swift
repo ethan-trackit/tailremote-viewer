@@ -104,7 +104,7 @@ enum PageScripts {
       globalThis.matchResolution = async (sizes) => {
         const host = await api('/api/status');
         const display = shownDisplay(host);
-        if (!display) return { result: 'failed', message: '원격에 디스플레이가 없습니다.' };
+        if (!display) return { result: 'noDisplay' };
         for (const size of display.isVirtual ? sizes.slice(0, 1) : sizes) {
           const mode = modeFor(host, size);
           if (isCurrent(display, mode)) return { result: 'matched' };
