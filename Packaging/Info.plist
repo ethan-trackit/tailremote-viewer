@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>TaleRemote Viewer</string>
+    <key>CFBundleDisplayName</key><string>TaleRemote Viewer</string>
+    <key>CFBundleIdentifier</key><string>local.taleremote.viewer</string>
+    <key>CFBundleExecutable</key><string>TaleRemoteViewer</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.10</string>
+    <key>CFBundleVersion</key><string>11</string>
+    <key>CFBundleDevelopmentRegion</key><string>ko</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>같은 네트워크에 있는 TailRemote 호스트에 연결합니다.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <!-- TailRemote의 Direct 모드는 HTTP로 접속한다. -->
+        <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
+    </dict>
+    <key>SUFeedURL</key><string>https://github.com/ethan-trackit/taleremote-viewer/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>1fYkThP5XmtzOJl0LXoeKmgtBsaESA8+Omfj+44Guq4=</string>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUAutomaticallyUpdate</key><true/>
+    <!-- 초. 앱이 켜져 있는 동안 한 시간마다, 마지막 확인에서 한 시간이 지났으면 켤 때도 확인한다. -->
+    <key>SUScheduledCheckInterval</key><integer>3600</integer>
+</dict>
+</plist>
