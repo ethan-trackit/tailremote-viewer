@@ -13,6 +13,9 @@
 "Send Keyboard to Remote Computer (%@)" = "키보드를 원격 컴퓨터로 보내기 (%@)";
 "Keyboard Control Shortcut" = "키보드 제어권 전환 키";
 "Right ⌘" = "오른쪽 ⌘";
+"Right ⌥" = "오른쪽 ⌥";
+"Korean/English Key" = "한/영 전환 키";
+"Same as Local Computer" = "로컬 컴퓨터와 같게";
 "Custom…" = "직접 지정…";
 "Custom (%@)…" = "직접 지정 (%@)…";
 "Press the New Shortcut" = "새 단축키를 누르세요";
@@ -34,7 +37,7 @@
 "Cancel" = "취소";
 "Caps Lock" = "Caps Lock 그대로";
 "⌃Space (switch input source on a remote Mac)" = "⌃Space (원격 Mac 한/영 전환)";
-"Hangul Key (remote Windows)" = "한/영 키 (원격 Windows)";
+"Switch Korean/English" = "한/영 전환";
 "Keyboard: Local Computer" = "키보드: 로컬 컴퓨터";
 "Keyboard: Remote Computer" = "키보드: 원격 컴퓨터";
 "Keyboard: Local Computer · Press %@ to switch to remote" = "키보드: 로컬 컴퓨터 · 원격으로 바꾸려면 %@";

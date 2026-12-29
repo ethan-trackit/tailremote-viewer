@@ -3,6 +3,8 @@ enum KeyTable {
     static let escape: UInt16 = 53
     static let rightCommand: UInt16 = 54
     static let capsLock: UInt16 = 57
+    static let rightOption: UInt16 = 61
+    static let hangul: UInt16 = 104
     static let missionControl: UInt16 = 160
     static let spotlight: UInt16 = 177
 
@@ -36,6 +38,11 @@ enum KeyTable {
         // 음량
         72: "AudioVolumeUp", 73: "AudioVolumeDown", 74: "AudioVolumeMute",
     ]
+
+    static func isFunctionKey(_ keyCode: UInt16) -> Bool {
+        guard let code = codes[keyCode] else { return false }
+        return code.first == "F" && Int(code.dropFirst()) != nil
+    }
 
     /// 단독으로 눌러도 flagsChanged 이벤트로만 들어오는 키.
     struct ModifierKey {

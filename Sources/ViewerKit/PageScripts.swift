@@ -24,6 +24,31 @@ enum PageScripts {
         return !!stage() && !!overlay && overlay.hidden;
       }
 
+      // 호스트가 한/영 전환으로 알아듣는 키. macOS 호스트는 2.5.1부터 HangulMode를 받는다.
+      // 상태에 버전이 없어서, 같은 버전에 생긴 stylus가 있는지로 구분한다.
+      let hangulCode = '';
+      async function detectHangulCode() {
+        const response = await fetch('/api/status', { cache: 'no-store' }).catch(() => null);
+        const host = response?.ok && await response.json().catch(() => null);
+        if (!host) return;
+        if (host.platform === 'macos') hangulCode = 'stylus' in host ? 'HangulMode' : '';
+        else hangulCode = 'Lang1';
+      }
+
+      function forHost(stroke) {
+        if (stroke.code !== 'HangulMode') return [stroke];
+        const code = hangulCode || stroke.legacyCode;
+        if (code) return [{ ...stroke, code }];
+        if (!stroke.down) return [];
+        const { mods } = stroke;
+        return [
+          { code: 'ControlLeft', down: true, mods: mods | 2 },
+          { code: 'Space', down: true, mods: mods | 2 },
+          { code: 'Space', down: false, mods: mods | 2 },
+          { code: 'ControlLeft', down: false, mods },
+        ];
+      }
+
       let last = '';
       function report() {
         const state = { wantsRemoteKeys: wantsRemoteKeys(), isConnected: isConnected() };
@@ -31,6 +56,7 @@ enum PageScripts {
         if (key === last) return;
         last = key;
         window.webkit.messageHandlers.pageState.postMessage(state);
+        if (state.isConnected) detectHangulCode();
       }
       new MutationObserver(report).observe(document, {
         subtree: true, attributes: true, attributeFilter: ['hidden', 'open'],
@@ -45,7 +71,7 @@ enum PageScripts {
         if (!target) return false;
         if (!target.contains(document.activeElement)) target.focus({ preventScroll: true });
         let awaitsPaste = false;
-        for (const { code, down, repeat, mods } of strokes) {
+        for (const { code, down, repeat, mods } of strokes.flatMap(forHost)) {
           const untouched = target.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {
             code, repeat,
             shiftKey: !!(mods & 1), ctrlKey: !!(mods & 2), altKey: !!(mods & 4), metaKey: !!(mods & 8),

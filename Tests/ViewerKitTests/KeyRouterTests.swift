@@ -108,7 +108,54 @@ private let leftCommand = command | 0x8, rightCommand = command | 0x10
             KeyStroke(code: "ControlLeft", down: false),
         ])
         router.capsLockMode = .hangul
-        #expect(router.handle(press).strokes.map(\.code) == ["Lang1", "Lang1"])
+        #expect(router.handle(press).strokes.map(\.code) == ["HangulMode", "HangulMode"])
+    }
+
+    @Test func localInputSourceKeySwitchesHangul() {
+        router.inputSourceKeys = [79]
+        let down = router.handle(KeyInput(kind: .down, keyCode: 79, flags: 0x800000))
+        #expect(down == .init(strokes: [
+            KeyStroke(code: "HangulMode", down: true, legacyCode: "F18"),
+            KeyStroke(code: "HangulMode", down: false, legacyCode: "F18"),
+        ]))
+        #expect(router.handle(KeyInput(kind: .down, keyCode: 79, flags: 0x800000, isRepeat: true)) == .init())
+        #expect(router.handle(KeyInput(kind: .up, keyCode: 79, flags: 0x800000)) == .init())
+        // 다른 기능 키와 조합은 그대로 보낸다.
+        #expect(router.handle(KeyInput(kind: .down, keyCode: 80, flags: 0)).strokes.map(\.code) == ["F19"])
+        #expect(router.handle(KeyInput(kind: .down, keyCode: 79, flags: command)).strokes.map(\.code) == ["F18"])
+        #expect(router.handle(KeyInput(kind: .up, keyCode: 79, flags: command)).strokes.map(\.down) == [false])
+    }
+
+    @Test func rightCommandCanSwitchHangul() {
+        router.toggleKey = .optionEscape
+        router.hangulKey = .rightCommand
+        #expect(router.handle(rightDown).strokes.map(\.code) == ["HangulMode", "HangulMode"])
+        // 오른쪽 ⌘를 떼기 전에 친 글자가 단축키가 되지 않는다.
+        #expect(router.handle(KeyInput(kind: .down, keyCode: 8, flags: rightCommand)).strokes == [
+            KeyStroke(code: "KeyC", down: true),
+        ])
+        #expect(router.handle(rightUp) == .init())
+        // 왼쪽 ⌘는 그대로 쓴다.
+        #expect(router.handle(KeyInput(kind: .down, keyCode: 8, flags: leftCommand)).strokes == [
+            KeyStroke(code: "KeyC", down: true, modifiers: .command),
+        ])
+        // 가로채기 전에 누른 키를 떼는 것은 로컬 컴퓨터가 받는다.
+        #expect(router.handle(rightUp) == .init(passToMac: true))
+    }
+
+    @Test func toggleKeyWinsOverHangulKey() {
+        router.hangulKey = .rightCommand
+        #expect(router.handle(rightDown) == .init())
+        #expect(router.handle(rightUp) == .init(togglesCapture: true))
+    }
+
+    @Test(arguments: [
+        (79, 8_388_608, true, [79]), (79, 0, true, [79]), (79, 0, false, []),
+        (49, 262_144, true, []), (79, 1_048_576, true, []), (65535, 0, true, []),
+    ] as [(Int, Int, Bool, Set<UInt16>)])
+    func findsFunctionKeyInShortcuts(keyCode: Int, flags: Int, enabled: Bool, expected: Set<UInt16>) {
+        let entry: [String: Any] = ["enabled": enabled, "value": ["parameters": [65535, keyCode, flags], "type": "standard"]]
+        #expect(InputSourceShortcut.functionKeys(in: ["60": entry]) == expected)
     }
 
     @Test func unknownKeysAreDropped() {

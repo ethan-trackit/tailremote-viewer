@@ -30,6 +30,7 @@ public final class ViewerController: NSObject {
     private static let matchResolutionKey = "matchResolution"
     private static let capsLockKey = "capsLockMode"
     private static let toggleKeyKey = "toggleKey"
+    private static let hangulKeyKey = "hangulKey"
     /// 새 제어권 전환 키를 입력받는 동안 누른 조합을 받는다. 받아들이면 true를 돌려준다.
     private var recordToggleKey: ((ToggleKey) -> Bool)?
 
@@ -69,6 +70,8 @@ public final class ViewerController: NSObject {
             .flatMap(CapsLockMode.init) ?? .capsLock
         router.toggleKey = UserDefaults.standard.string(forKey: Self.toggleKeyKey)
             .flatMap(ToggleKey.init(saved:)) ?? .optionEscape
+        router.hangulKey = UserDefaults.standard.string(forKey: Self.hangulKeyKey)
+            .flatMap(HangulKey.init) ?? .sameAsLocal
         UserDefaults.standard.register(defaults: [Self.matchResolutionKey: true])
         observeFocus()
     }
@@ -99,6 +102,14 @@ public final class ViewerController: NSObject {
         set {
             router.capsLockMode = newValue
             UserDefaults.standard.set(newValue.rawValue, forKey: Self.capsLockKey)
+        }
+    }
+
+    var hangulKey: HangulKey {
+        get { router.hangulKey }
+        set {
+            router.hangulKey = newValue
+            UserDefaults.standard.set(newValue.rawValue, forKey: Self.hangulKeyKey)
         }
     }
 
@@ -242,6 +253,7 @@ public final class ViewerController: NSObject {
     }
 
     private func captureWillStart() {
+        router.inputSourceKeys = InputSourceShortcut.currentKeyCodes()
         inputSourceBeforeCapture = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue()
         // WebKit이 접속 암호 입력란 때문에 켠 보안 입력이 남아 있으면 탭이 키를 받지 못한다.
         if SecureInput.holder == getpid() { DisableSecureEventInput() }
@@ -282,7 +294,11 @@ public final class ViewerController: NSObject {
     func send(_ strokes: [KeyStroke]) {
         guard !strokes.isEmpty else { return }
         let payload = strokes.map { stroke -> [String: Any] in
-            ["code": stroke.code, "down": stroke.down, "repeat": stroke.isRepeat, "mods": stroke.modifiers.rawValue]
+            var fields: [String: Any] = [
+                "code": stroke.code, "down": stroke.down, "repeat": stroke.isRepeat, "mods": stroke.modifiers.rawValue,
+            ]
+            fields["legacyCode"] = stroke.legacyCode
+            return fields
         }
         guard let data = try? JSONSerialization.data(withJSONObject: payload),
               let json = String(data: data, encoding: .utf8) else { return }
@@ -589,11 +605,11 @@ private struct KeyDiagnostics {
     var recent: [String] = []
     var lastError: String?
 
-    /// 암호 같은 입력이 남지 않도록 ⌘ ⌃ ⌥가 들어간 키와 조합 키 자체만 남긴다.
+    /// 암호 같은 입력이 남지 않도록 ⌘ ⌃ ⌥가 들어간 키, 조합 키 자체, 한/영 전환만 남긴다.
     mutating func record(_ strokes: [KeyStroke]) {
         let modifierCodes = Set(KeyTable.modifiers.values.map(\.code))
         for stroke in strokes where !stroke.isRepeat {
-            guard modifierCodes.contains(stroke.code)
+            guard modifierCodes.contains(stroke.code) || stroke.code == KeyStroke.hangul
                 || !stroke.modifiers.isDisjoint(with: [.command, .control, .option]) else { continue }
             recent.append("\(stroke.down ? "↓" : "↑")\(stroke.code) \(stroke.modifiers.rawValue)")
         }

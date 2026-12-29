@@ -9,10 +9,9 @@ enum ToggleKey: Equatable {
 
     /// 글자를 치다가 눌리지 않도록 ⌘ ⌃ ⌥ 중 하나가 있거나 기능 키인 조합만 받는다.
     init?(keyCode: UInt16, modifiers: Modifiers) {
-        guard let code = KeyTable.codes[keyCode] else { return nil }
+        guard KeyTable.codes[keyCode] != nil else { return nil }
         let modifiers = modifiers.subtracting(.capsLock)
-        let isFunctionKey = code.first == "F" && Int(code.dropFirst()) != nil
-        guard isFunctionKey || !modifiers.isDisjoint(with: [.command, .control, .option]) else { return nil }
+        guard KeyTable.isFunctionKey(keyCode) || !modifiers.isDisjoint(with: [.command, .control, .option]) else { return nil }
         self = .chord(keyCode: keyCode, modifiers: modifiers)
     }
 

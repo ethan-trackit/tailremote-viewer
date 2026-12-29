@@ -23,6 +23,11 @@ struct KeyStroke: Equatable {
     var down: Bool
     var isRepeat = false
     var modifiers: Modifiers = []
+    /// code가 KeyStroke.hangul인데 호스트가 그 이름을 모르면 대신 보낼 키. 없으면 ⌃Space를 보낸다.
+    var legacyCode: String?
+
+    /// 한/영 전환. 실제로 보낼 키는 호스트의 운영체제에 맞춰 PageScripts.keyboard가 고른다.
+    static let hangul = "HangulMode"
 }
 
 /// Caps Lock 키를 눌렀을 때 원격으로 보낼 키.
@@ -33,7 +38,7 @@ enum CapsLockMode: String, CaseIterable {
         switch self {
         case .capsLock: return "Caps Lock"
         case .controlSpace: return "⌃Space (switch input source on a remote Mac)"
-        case .hangul: return "Hangul Key (remote Windows)"
+        case .hangul: return "Switch Korean/English"
         }
     }
 }
@@ -52,6 +57,12 @@ final class KeyRouter {
         didSet { toggleKeyIsAlone = false }
     }
 
+    var hangulKey = HangulKey.sameAsLocal
+    /// 로컬 컴퓨터에서 입력 소스를 바꾸는 기능 키.
+    var inputSourceKeys: Set<UInt16> = []
+    /// 한/영 전환으로 바꿔 보낸 키 중 아직 떼지 않은 키.
+    private var pressedHangulKey: UInt16?
+
     /// 원격에서 눌려 있는 키. 놓을 때는 누른 순서의 반대로 놓는다.
     private var held: [String] = []
     /// 오른쪽 ⌘를 누르고 아직 다른 키를 누르지 않았다. 이대로 떼면 키보드 제어권을 바꾼다.
@@ -64,6 +75,7 @@ final class KeyRouter {
         guard on != isCapturing else { return [] }
         isCapturing = on
         toggleKeyIsAlone = false
+        pressedHangulKey = nil
         guard !on else { return [] }
         let releases = held.reversed().map { KeyStroke(code: $0, down: false) }
         held = []
@@ -124,10 +136,16 @@ final class KeyRouter {
             switch capsLockMode {
             case .capsLock: return Decision(strokes: tap("CapsLock", mods))
             case .controlSpace: return Decision(strokes: chord("ControlLeft", .control, "Space", mods))
-            case .hangul: return Decision(strokes: tap("Lang1", mods))
+            case .hangul: return Decision(strokes: switchHangul(mods))
             }
         }
         guard let key = KeyTable.modifiers[input.keyCode] else { return Decision() }
+        if input.keyCode == hangulKey.modifierKeyCode {
+            let hasSideBits = input.flags & key.bothSides != 0
+            guard input.flags & (hasSideBits ? key.sideBit : key.anySide) != 0 else { return releaseHangulKey(input) }
+            pressedHangulKey = input.keyCode
+            return Decision(strokes: switchHangul(mods))
+        }
         let isDown: Bool
         if input.flags & key.bothSides != 0 {
             isDown = input.flags & key.sideBit != 0
@@ -141,6 +159,11 @@ final class KeyRouter {
 
     private func handleDown(_ input: KeyInput) -> Decision {
         let mods = modifiers(input.flags)
+        if input.keyCode == KeyTable.hangul
+            || inputSourceKeys.contains(input.keyCode) && mods.subtracting(.capsLock).isEmpty {
+            pressedHangulKey = input.keyCode
+            return Decision(strokes: input.isRepeat ? [] : switchHangul(mods, legacyCode: KeyTable.codes[input.keyCode]))
+        }
         switch input.keyCode {
         case KeyTable.missionControl:
             return Decision(strokes: input.isRepeat ? [] : chord("ControlLeft", .control, "ArrowUp", mods))
@@ -153,6 +176,7 @@ final class KeyRouter {
     }
 
     private func handleUp(_ input: KeyInput) -> Decision {
+        if input.keyCode == pressedHangulKey { return releaseHangulKey(input) }
         guard let code = KeyTable.codes[input.keyCode] else { return Decision() }
         return release(code, modifiers(input.flags))
     }
@@ -167,6 +191,19 @@ final class KeyRouter {
         guard let index = held.firstIndex(of: code) else { return Decision(passToMac: true) }
         held.remove(at: index)
         return Decision(strokes: [KeyStroke(code: code, down: false, modifiers: mods)])
+    }
+
+    private func releaseHangulKey(_ input: KeyInput) -> Decision {
+        // 한/영은 누를 때 이미 바꿨다. 가로채기 전에 누른 키면 뗌도 로컬 컴퓨터가 받아야 한다.
+        guard pressedHangulKey == input.keyCode else { return Decision(passToMac: true) }
+        pressedHangulKey = nil
+        return Decision()
+    }
+
+    private func switchHangul(_ mods: Modifiers, legacyCode: String? = nil) -> [KeyStroke] {
+        [true, false].map {
+            KeyStroke(code: KeyStroke.hangul, down: $0, modifiers: mods, legacyCode: legacyCode)
+        }
     }
 
     private func tap(_ code: String, _ mods: Modifiers) -> [KeyStroke] {
@@ -186,6 +223,11 @@ final class KeyRouter {
         if flags & 0x40000 != 0 { result.insert(.control) }
         if flags & 0x80000 != 0 { result.insert(.option) }
         if flags & 0x100000 != 0 { result.insert(.command) }
+        // 한/영 키로 쓰는 키를 떼기 전에 다음 글자를 쳐도 단축키가 되면 안 된다.
+        if let code = hangulKey.modifierKeyCode, let key = KeyTable.modifiers[code],
+           flags & key.bothSides == key.sideBit, !(hangulKey == .rightCommand && toggleKey == .rightCommand) {
+            result.remove(hangulKey == .rightCommand ? .command : .option)
+        }
         // 다른 키로 바꿔 보낼 때는 로컬 컴퓨터의 Caps Lock 상태가 원격 글자를 대문자로 만들면 안 된다.
         if flags & 0x10000 != 0, capsLockMode == .capsLock { result.insert(.capsLock) }
         return result

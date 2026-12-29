@@ -71,6 +71,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         viewer.capsLockMode = mode
     }
 
+    @objc private func chooseHangulKey(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let key = HangulKey(rawValue: raw) else { return }
+        viewer.hangulKey = key
+    }
+
     @objc private func chooseToggleKey(_ sender: NSMenuItem) {
         guard let saved = sender.representedObject as? String, let key = ToggleKey(saved: saved) else { return }
         viewer.toggleKey = key
@@ -102,6 +107,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         case #selector(toggleResolution): item.state = viewer.matchesResolution ? .on : .off
         case #selector(chooseCapsLock):
             item.state = item.representedObject as? String == viewer.capsLockMode.rawValue ? .on : .off
+        case #selector(chooseHangulKey):
+            item.state = item.representedObject as? String == viewer.hangulKey.rawValue ? .on : .off
         case #selector(reload): return viewer.host != nil
         default: break
         }
@@ -150,6 +157,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
             choice.representedObject = mode.rawValue
             capsLock.submenu?.addItem(choice)
         }
+        let hangulKeys = item("Korean/English Key", nil)
+        hangulKeys.submenu = NSMenu()
+        for key in HangulKey.allCases {
+            let choice = item(key.title, #selector(chooseHangulKey), target: self)
+            choice.representedObject = key.rawValue
+            hangulKeys.submenu?.addItem(choice)
+        }
         let toggleKeys = item("Keyboard Control Shortcut", nil)
         toggleKeys.submenu = NSMenu()
         for key in Self.presetToggleKeys {
@@ -163,6 +177,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
             // 제목은 메뉴를 열 때 지금 설정한 키를 넣어 바꾼다.
             item("Keyboard", #selector(toggleCapture), target: self),
             toggleKeys,
+            hangulKeys,
             capsLock,
             .separator(),
             item("Open Accessibility Settings…", #selector(openAccessibilitySettings), target: self),
