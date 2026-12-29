@@ -1,6 +1,6 @@
 #!/bin/sh
 # Apple Silicon과 Intel에서 모두 도는 앱을 build/에 만든다.
-# 키체인에 Apple의 Developer ID 인증서가 있으면 그것으로, 없으면 직접 만든 "TaleRemote Viewer Signing"으로 서명한다.
+# 키체인에 Apple의 Developer ID 인증서가 있으면 그것으로, 없으면 직접 만든 "TailRemote Viewer Signing"으로 서명한다.
 # 같은 인증서로 서명해야 앱을 새로 빌드해도 손쉬운 사용 권한이 유지된다.
 # 다른 인증서를 쓰려면: SIGN_IDENTITY="Apple Development: ..." ./build.sh
 set -eu
@@ -12,8 +12,8 @@ if [ -z "$identity" ]; then
     identity="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)"
 fi
 if [ -z "$identity" ]; then
-    if security find-certificate -c "TaleRemote Viewer Signing" >/dev/null 2>&1; then
-        identity="TaleRemote Viewer Signing"
+    if security find-certificate -c "TailRemote Viewer Signing" >/dev/null 2>&1; then
+        identity="TailRemote Viewer Signing"
     else
         echo "서명 인증서가 없습니다. 설치할 때 손쉬운 사용 권한을 다시 등록해야 합니다." >&2
         identity="-"

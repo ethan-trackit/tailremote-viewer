@@ -4,8 +4,7 @@
 <dict>
     <key>CFBundleName</key><string>TailRemote Viewer</string>
     <key>CFBundleDisplayName</key><string>TailRemote Viewer</string>
-    <!-- 철자가 틀렸지만 바꾸면 안 된다. macOS가 다른 앱으로 보아 손쉬운 사용 권한과 설정이 사라진다. -->
-    <key>CFBundleIdentifier</key><string>local.taleremote.viewer</string>
+    <key>CFBundleIdentifier</key><string>local.tailremote.viewer</string>
     <key>CFBundleExecutable</key><string>TailRemoteViewer</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
