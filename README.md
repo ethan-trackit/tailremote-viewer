@@ -71,7 +71,7 @@ swift Packaging/make-icon.swift Packaging/AppIcon.icns
 
 `Packaging/Info.plist`의 버전 두 개를 올리고 `./release.sh`를 실행합니다. Apple의 공증을 받아 GitHub 릴리스에 올리고, 설치된 앱에 배포됩니다. 처음 한 번 준비할 것이 있습니다.
 
-- 공증 계정: `xcrun notarytool store-credentials tailremote`
+- 공증 계정: `xcrun notarytool store-credentials tailremote-viewer`
 - 업데이트 서명 키: Sparkle의 `generate_keys --account tailremote-viewer`. 공개 키는 `Info.plist`의 `SUPublicEDKey`에 넣습니다.
 
 ## 라이선스

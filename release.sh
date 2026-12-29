@@ -2,7 +2,7 @@
 # Developer ID로 서명하고 Apple의 공증을 받아 GitHub 릴리스에 올린다. 설치된 앱은 스스로 업데이트한다.
 # 실행하기 전에 Packaging/Info.plist의 버전 두 개를 올린다. 앱은 CFBundleVersion이 커졌을 때만 업데이트한다.
 # 바뀐 점을 적으려면: NOTES="..." ./release.sh
-# 공증 계정은 처음 한 번 등록한다: xcrun notarytool store-credentials tailremote
+# 공증 계정은 처음 한 번 등록한다: xcrun notarytool store-credentials tailremote-viewer
 set -eu
 cd "$(dirname "$0")"
 repo="ethan-trackit/tailremote-viewer"
@@ -20,7 +20,7 @@ zip="build/download/TailRemote-Viewer-$version.zip"
 
 rm -f "$zip"
 ditto -c -k --keepParent "$app" "$zip"
-xcrun notarytool submit "$zip" --keychain-profile tailremote --wait
+xcrun notarytool submit "$zip" --keychain-profile tailremote-viewer --wait
 # 공증이 거절됐으면 여기서 실패한다.
 xcrun stapler staple "$app"
 spctl --assess --type execute --verbose "$app"
